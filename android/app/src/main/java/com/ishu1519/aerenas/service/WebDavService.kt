@@ -193,6 +193,7 @@ class WebDavService : LifecycleService() {
         logEvent: String? = null
     ) {
         val intent = Intent(BROADCAST_STATUS).apply {
+            setPackage(packageName)
             running?.let    { putExtra(EXTRA_RUNNING, it) }
             ip?.let         { putExtra(EXTRA_IP, it) }
             speed?.let      { putExtra(EXTRA_SPEED, it) }
