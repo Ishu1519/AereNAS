@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Net;
+using System.Security.Cryptography;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -126,6 +127,38 @@ namespace AereNASClient
 
         public string WebDavUrl => $"http://{Ip}:{Port}";
 
+        private static string ProtectPassword(string plainText)
+        {
+            if (string.IsNullOrEmpty(plainText)) return "";
+            try
+            {
+                var plainBytes = Encoding.UTF8.GetBytes(plainText);
+                var encryptedBytes = ProtectedData.Protect(plainBytes, null, DataProtectionScope.CurrentUser);
+                return Convert.ToBase64String(encryptedBytes);
+            }
+            catch (Exception ex)
+            {
+                // Fallback to plain if DPAPI fails
+                Console.WriteLine($"[Settings] Failed to protect password: {ex.Message}");
+                return plainText;
+            }
+        }
+
+        private static string UnprotectPassword(string encryptedText)
+        {
+            if (string.IsNullOrEmpty(encryptedText)) return "";
+            try
+            {
+                var encryptedBytes = Convert.FromBase64String(encryptedText);
+                var plainBytes = ProtectedData.Unprotect(encryptedBytes, null, DataProtectionScope.CurrentUser);
+                return Encoding.UTF8.GetString(plainBytes);
+            }
+            catch
+            {
+                return encryptedText; // Fallback to plain if decryption fails (e.g. older unencrypted config)
+            }
+        }
+
         public static Settings Load()
         {
             var s = new Settings();
@@ -139,7 +172,7 @@ namespace AereNASClient
                     case "ip":           s.Ip           = parts[1].Trim(); break;
                     case "port":         s.Port         = int.TryParse(parts[1].Trim(), out var p) ? p : 8080; break;
                     case "username":     s.Username     = parts[1].Trim(); break;
-                    case "password":     s.Password     = parts[1].Trim(); break;
+                    case "password":     s.Password     = UnprotectPassword(parts[1].Trim()); break;
                     case "drive_letter": s.DriveLetter  = parts[1].Trim(); break;
                     case "sync_source":  s.SyncSource   = parts[1].Trim(); break;
                     case "sync_dest":    s.SyncDest     = parts[1].Trim(); break;
@@ -157,7 +190,7 @@ namespace AereNASClient
             File.WriteAllText(ConfigPath, $@"ip={Ip}
 port={Port}
 username={Username}
-password={Password}
+password={ProtectPassword(Password)}
 drive_letter={DriveLetter}
 sync_source={SyncSource}
 sync_dest={SyncDest}
