@@ -243,6 +243,34 @@ auto_connect={AutoConnect.ToString().ToLower()}
         }
     }
 
+    // ── URI Parser ────────────────────────────────────────────────────────────
+
+    internal static class UriParser
+    {
+        public static bool TryParse(string? uri, out string user, out string pass, out string ip, out int port)
+        {
+            user = string.Empty;
+            pass = string.Empty;
+            ip = string.Empty;
+            port = 0;
+
+            if (string.IsNullOrWhiteSpace(uri))
+                return false;
+
+            // Format: aerenas://user:password@ip:port
+            var match = Regex.Match(uri, @"aerenas://(.+):(.+)@(.+):(\d+)");
+            if (match.Success && int.TryParse(match.Groups[4].Value, out port))
+            {
+                user = match.Groups[1].Value;
+                pass = match.Groups[2].Value;
+                ip   = match.Groups[3].Value;
+                return true;
+            }
+
+            return false;
+        }
+    }
+
     // ── Tray Application ──────────────────────────────────────────────────────
 
     internal class TrayApp : ApplicationContext
@@ -344,14 +372,12 @@ auto_connect={AutoConnect.ToString().ToLower()}
 
         private void ParseAndApplyUri(string uri)
         {
-            // Format: aerenas://user:password@ip:port
-            var match = Regex.Match(uri, @"aerenas://(.+):(.+)@(.+):(\d+)");
-            if (match.Success)
+            if (UriParser.TryParse(uri, out var user, out var pass, out var ip, out var port))
             {
-                _settings.Username = match.Groups[1].Value;
-                _settings.Password = match.Groups[2].Value;
-                _settings.Ip       = match.Groups[3].Value;
-                _settings.Port     = int.Parse(match.Groups[4].Value);
+                _settings.Username = user;
+                _settings.Password = pass;
+                _settings.Ip       = ip;
+                _settings.Port     = port;
                 Log($"QR parsed: {_settings.Ip}:{_settings.Port} user={_settings.Username}");
             }
         }
