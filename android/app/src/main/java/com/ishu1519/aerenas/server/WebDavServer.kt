@@ -152,16 +152,30 @@ class WebDavServer(
             val fis = FileInputStream(file)
             val trackingStream = object : FilterInputStream(fis) {
                 var bytesRead = 0L
+                var lastUpdateTime = 0L
+
                 override fun read(b: ByteArray, off: Int, len: Int): Int {
                     val n = super.read(b, off, len)
                     if (n > 0) {
                         bytesRead += n
                         totalBytesTransferred += n
-                        val elapsed = (System.currentTimeMillis() - startTime).coerceAtLeast(1)
-                        val speed = bytesRead * 1000 / elapsed
-                        onTransferUpdate(speed, totalBytesTransferred)
+                        val currentTime = System.currentTimeMillis()
+                        if (currentTime - lastUpdateTime >= 500) {
+                            lastUpdateTime = currentTime
+                            val elapsed = (currentTime - startTime).coerceAtLeast(1)
+                            val speed = bytesRead * 1000 / elapsed
+                            onTransferUpdate(speed, totalBytesTransferred)
+                        }
                     }
                     return n
+                }
+
+                override fun close() {
+                    super.close()
+                    // Final update on close to ensure 100% completion is reported
+                    val elapsed = (System.currentTimeMillis() - startTime).coerceAtLeast(1)
+                    val speed = bytesRead * 1000 / elapsed
+                    onTransferUpdate(speed, totalBytesTransferred)
                 }
             }
             newChunkedResponse(Response.Status.OK, getMimeType(file.name), trackingStream).apply {
@@ -196,6 +210,7 @@ class WebDavServer(
                 val buffer = ByteArray(65536)
                 var remaining = contentLength
                 var bytesWritten = 0L
+                var lastUpdateTime = 0L
 
                 while (remaining > 0) {
                     val toRead = minOf(buffer.size.toLong(), remaining).toInt()
@@ -205,10 +220,20 @@ class WebDavServer(
                     remaining -= n
                     bytesWritten += n
                     totalBytesTransferred += n
-                    val elapsed = (System.currentTimeMillis() - startTime).coerceAtLeast(1)
-                    val speed = bytesWritten * 1000 / elapsed
-                    onTransferUpdate(speed, totalBytesTransferred)
+
+                    val currentTime = System.currentTimeMillis()
+                    if (currentTime - lastUpdateTime >= 500) {
+                        lastUpdateTime = currentTime
+                        val elapsed = (currentTime - startTime).coerceAtLeast(1)
+                        val speed = bytesWritten * 1000 / elapsed
+                        onTransferUpdate(speed, totalBytesTransferred)
+                    }
                 }
+
+                // Final update after loop to ensure 100% completion is reported
+                val elapsed = (System.currentTimeMillis() - startTime).coerceAtLeast(1)
+                val speed = bytesWritten * 1000 / elapsed
+                onTransferUpdate(speed, totalBytesTransferred)
             }
             newFixedLengthResponse(Response.Status.CREATED, "text/plain", "")
         } catch (e: IOException) {
