@@ -40,6 +40,9 @@ class WebDavServer(
 
         val uri = session.uri.trimEnd('/')
         val file = File(rootPath + uri)
+        if (!isSafePath(file)) {
+            return newFixedLengthResponse(Response.Status.FORBIDDEN, "text/plain", "Forbidden: Invalid path")
+        }
         val clientIp = session.headers["http-client-ip"] ?: session.headers["remote-addr"] ?: "unknown"
 
         Log.d(TAG, "${session.method} $uri from $clientIp")
@@ -248,6 +251,9 @@ class WebDavServer(
         )
         val destPath = extractPathFromDestination(destHeader)
         val dest = File(rootPath + destPath)
+        if (!isSafePath(dest)) {
+            return newFixedLengthResponse(Response.Status.FORBIDDEN, "text/plain", "Forbidden: Invalid destination path")
+        }
         dest.parentFile?.mkdirs()
         return if (source.renameTo(dest)) {
             newFixedLengthResponse(Response.Status.CREATED, "text/plain", "")
@@ -265,6 +271,9 @@ class WebDavServer(
         )
         val destPath = extractPathFromDestination(destHeader)
         val dest = File(rootPath + destPath)
+        if (!isSafePath(dest)) {
+            return newFixedLengthResponse(Response.Status.FORBIDDEN, "text/plain", "Forbidden: Invalid destination path")
+        }
         dest.parentFile?.mkdirs()
         return try {
             source.copyRecursively(dest, overwrite = true)
@@ -296,6 +305,17 @@ class WebDavServer(
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
+
+    private fun isSafePath(file: File): Boolean {
+        return try {
+            val rootCanon = File(rootPath).canonicalPath
+            val fileCanon = file.canonicalPath
+            val rootPrefix = if (rootCanon.endsWith(File.separator)) rootCanon else rootCanon + File.separator
+            fileCanon == rootCanon || fileCanon.startsWith(rootPrefix)
+        } catch (e: IOException) {
+            false
+        }
+    }
 
     private fun extractPathFromDestination(destHeader: String): String {
         return try {
