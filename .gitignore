@@ -31,3 +31,4 @@ Thumbs.db
 .idea/
 *.iml
 .vscode/settings.json
+test_dir/
