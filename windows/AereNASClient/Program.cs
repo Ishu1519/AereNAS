@@ -205,7 +205,7 @@ auto_connect={AutoConnect.ToString().ToLower()}
             _log("[Sync] Starting move sync...");
             int moved = 0, failed = 0;
 
-            foreach (var file in Directory.GetFiles(settings.SyncSource, "*", SearchOption.AllDirectories))
+            foreach (var file in Directory.EnumerateFiles(settings.SyncSource, "*", SearchOption.AllDirectories))
             {
                 try
                 {
