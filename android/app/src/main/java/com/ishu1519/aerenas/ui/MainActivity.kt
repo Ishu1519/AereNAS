@@ -19,7 +19,6 @@ import com.ishu1519.aerenas.service.WebDavService
 import com.ishu1519.aerenas.utils.Prefs
 import com.ishu1519.aerenas.utils.QrUtils
 import java.io.File
-import java.text.DecimalFormat
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -304,20 +303,18 @@ class MainActivity : AppCompatActivity() {
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     private fun formatSpeed(bps: Long): String {
-        val df = DecimalFormat("#.##")
         return when {
-            bps >= 1_000_000 -> "${df.format(bps / 1_000_000.0)} MB/s"
-            bps >= 1_000     -> "${df.format(bps / 1_000.0)} KB/s"
+            bps >= 1_000_000 -> "%.2f MB/s".format(bps / 1_000_000.0)
+            bps >= 1_000     -> "%.2f KB/s".format(bps / 1_000.0)
             else             -> "$bps B/s"
         }
     }
 
     private fun formatBytes(bytes: Long): String {
-        val df = DecimalFormat("#.##")
         return when {
-            bytes >= 1_073_741_824 -> "${df.format(bytes / 1_073_741_824.0)} GB"
-            bytes >= 1_048_576     -> "${df.format(bytes / 1_048_576.0)} MB"
-            bytes >= 1_024         -> "${df.format(bytes / 1_024.0)} KB"
+            bytes >= 1_073_741_824 -> "%.2f GB".format(bytes / 1_073_741_824.0)
+            bytes >= 1_048_576     -> "%.2f MB".format(bytes / 1_048_576.0)
+            bytes >= 1_024         -> "%.2f KB".format(bytes / 1_024.0)
             else                   -> "$bytes B"
         }
     }

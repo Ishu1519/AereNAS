@@ -13,7 +13,6 @@ import com.ishu1519.aerenas.server.WebDavServer
 import com.ishu1519.aerenas.ui.MainActivity
 import com.ishu1519.aerenas.utils.Prefs
 import java.net.InetAddress
-import java.text.DecimalFormat
 
 class WebDavService : LifecycleService() {
 
@@ -203,10 +202,9 @@ class WebDavService : LifecycleService() {
     }
 
     private fun formatSpeed(bps: Long): String {
-        val df = DecimalFormat("#.##")
         return when {
-            bps >= 1_000_000 -> "${df.format(bps / 1_000_000.0)} MB/s"
-            bps >= 1_000     -> "${df.format(bps / 1_000.0)} KB/s"
+            bps >= 1_000_000 -> "%.2f MB/s".format(bps / 1_000_000.0)
+            bps >= 1_000     -> "%.2f KB/s".format(bps / 1_000.0)
             else             -> "$bps B/s"
         }
     }
