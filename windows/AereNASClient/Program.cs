@@ -205,6 +205,8 @@ auto_connect={AutoConnect.ToString().ToLower()}
             _log("[Sync] Starting move sync...");
             int moved = 0, failed = 0;
 
+            var createdDirs = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
             foreach (var file in Directory.GetFiles(settings.SyncSource, "*", SearchOption.AllDirectories))
             {
                 try
@@ -213,7 +215,10 @@ auto_connect={AutoConnect.ToString().ToLower()}
                     var dest     = Path.Combine(settings.SyncDest, relative);
                     var destDir  = Path.GetDirectoryName(dest)!;
 
-                    Directory.CreateDirectory(destDir);
+                    if (createdDirs.Add(destDir))
+                    {
+                        Directory.CreateDirectory(destDir);
+                    }
 
                     // Copy then verify, then delete source (safer than Move across network)
                     File.Copy(file, dest, overwrite: true);
