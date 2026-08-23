@@ -6,7 +6,7 @@
 # GitHub: https://github.com/Ishu1519/AereNAS
 
 param(
-    [string]$Source   = "C:\Users\$env:USERNAME\Documents\AereNAS-Sync",
+    [string]$Source   = "$env:USERPROFILE\Documents\AereNAS-Sync",
     [string]$Dest     = "Z:\",
     [string]$LogFile  = "$env:APPDATA\AereNAS\sync.log"
 )
